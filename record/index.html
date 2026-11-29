@@ -60,9 +60,20 @@ button:disabled{opacity:.3;cursor:default}
 .num{position:relative;border:2.5px solid var(--ink);background:#fff;border-radius:10px;box-shadow:0 2px 4px rgba(0,0,0,.10);
   font-size:3.9cqh;font-weight:900;color:var(--ink);-webkit-text-stroke:.03em var(--ink);font-variant-numeric:tabular-nums;}
 .num:active{background:#f0f0f0}
+/* 口数ごとの並び（縦向き）：20=5×4 / 30=6×5 / 40=5×8 / 50=5×10 */
 .app.s20 .r6{grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr);gap:6px}
 .app.s20 .num{font-size:4.8cqh}
-.app.s20 .num:nth-child(n+21){display:none}
+.app.s40 .r6{grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(8,1fr);gap:4px}
+.app.s40 .num{font-size:3.4cqh;border-radius:8px}
+.app.s50 .r6{grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(10,1fr);gap:3px}
+.app.s50 .num{font-size:2.9cqh;border-radius:7px;border-width:2px}
+/* 40・50口のときは他の領域を詰めて番号エリアを広げる（縦向き） */
+.app.dense .r2{height:8.5%}
+.app.dense .r3{height:7.5%}
+.app.dense .r4,.app.dense .r5{height:6.5%;padding:.4cqh 0}
+.app.dense .r4 button,.app.dense .r5 button{font-size:3.6cqh;border-width:3px;border-radius:12px}
+.app.dense .r6{height:54%;padding:.6cqh 0}
+.app.dense .r7{height:6.5%}
 .num svg{position:absolute;left:4%;top:5%;width:92%;height:90%;pointer-events:none;overflow:visible;}
 .num svg *{stroke-width:max(5px,.7cqh)}
 .num.mk-hit{background:#ffe9ee}
@@ -97,6 +108,14 @@ button:disabled{opacity:.3;cursor:default}
 
 /* 縦向き：列ラッパーは無効化 */
 .col{display:contents}
+.r45{display:contents}
+/* 40・50口の縦向き：当たり・ハズレを横並び1段にして番号エリアを広げる */
+@media (orientation:portrait){
+  .app.dense .r45{display:flex;gap:8px;height:8.5%;padding:.6cqh 0}
+  .app.dense .r45 .r4,.app.dense .r45 .r5{flex:1 1 0;height:100%;padding:0}
+  .app.dense .r4 button,.app.dense .r5 button{font-size:4.6cqh;letter-spacing:.04em}
+  .app.dense .r6{height:59%}
+}
 
 /* 横向き：左列（領域1〜5）・右列（領域6〜時計） */
 @media (orientation:landscape){
@@ -115,7 +134,15 @@ button:disabled{opacity:.3;cursor:default}
   .r6{height:70%;padding:1.6cqh 0 1cqh}
   .num{font-size:6.6cqh}
   .num svg *{stroke-width:max(7px,1.3cqh)}
-  .app.s20 .num{font-size:7.8cqh}
+  /* 横向き：列数・文字サイズは画面の形に合わせてJSで自動決定 */
+  .app .r6{gap:4px}
+  .app .r6 .num{font-size:var(--nfs,6.6cqh)}
+  .app.dense .r2{height:21%}
+  .app.dense .r3{height:22%}
+  .app.dense .r4,.app.dense .r5{height:22%;padding:1.2cqh 0}
+  .app.dense .r4 button,.app.dense .r5 button{font-size:9.5cqh;border-width:4px}
+  .app.dense .r6{height:73%;padding:1.6cqh 0 1cqh}
+  .app.dense .r7{height:18%}
   .r7{height:21%;margin-top:.6cqh}
   .credit{height:8%;font-size:3cqh}
 }
@@ -145,8 +172,10 @@ button:disabled{opacity:.3;cursor:default}
     <div class="box" id="box2"><span id="pct">0.0%</span></div>
   </div>
 
+  <div class="r45">
   <div class="r4"><button class="hit" id="hitBtn">当たり</button></div>
   <div class="r5"><button class="miss" id="missBtn">ハズレ</button></div>
+  </div>
 
  </div>
  <div class="col colR">
@@ -162,7 +191,7 @@ button:disabled{opacity:.3;cursor:default}
   <div class="sheet">
     <h2>設定</h2>
     <div class="field"><label class="pk" for="inA">当たり</label><input id="inA" type="number" inputmode="numeric" pattern="[0-9]*" min="0"></div>
-    <div class="field"><label class="bl" for="inB">口数</label><select id="inB"><option value="20">20</option><option value="30">30</option></select></div>
+    <div class="field"><label class="bl" for="inB">口数</label><select id="inB"><option value="20">20</option><option value="30">30</option><option value="40">40</option><option value="50">50</option></select></div>
     <p class="msg" id="setMsg"></p>
     <div class="btns"><button class="cancel" id="setCancel">キャンセル</button><button class="ok" id="setOk">登録</button></div>
   </div>
@@ -179,7 +208,7 @@ button:disabled{opacity:.3;cursor:default}
 
 
 <script>
-const APP_VERSION = "1.0.8";
+const APP_VERSION = "1.0.9";
 
 /* ===== 更新チェック（起動時・復帰時に最新版があれば即リロード） ===== */
 async function checkUpdate(){
@@ -206,7 +235,8 @@ const KEY = 'kujiRecord.v1';
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 let S = load() || {initA:5, initB:20, a:5, b:20, marks:{}, hist:[]};
-if(S.slots !== 20 && S.slots !== 30) S.slots = (S.initB === 30 ? 30 : 20);
+const SLOTS = [20,30,40,50];
+if(!SLOTS.includes(S.slots)) S.slots = SLOTS.includes(S.initB) ? S.initB : 20;
 let pending = null; // 'hit' | 'miss' | null
 
 const $ = id => document.getElementById(id);
@@ -216,7 +246,7 @@ const app = $('app');
 const SVG_CIRCLE = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="50" cy="50" rx="43" ry="41" fill="none" stroke="#e60012" vector-effect="non-scaling-stroke"/></svg>';
 const SVG_CROSS  = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M12 10 L88 90 M88 10 L12 90" stroke="#e60012" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
 const grid = $('grid');
-for(let i=1;i<=30;i++){
+for(let i=1;i<=50;i++){
   const b = document.createElement('button');
   b.className = 'num'; b.dataset.n = i;
   b.innerHTML = '<span>' + i + '</span>';
@@ -226,7 +256,8 @@ for(let i=1;i<=30;i++){
 
 /* ===== 表示 ===== */
 function render(){
-  app.classList.toggle('s20', S.slots === 20);
+  SLOTS.forEach(n => app.classList.toggle('s' + n, S.slots === n));
+  app.classList.toggle('dense', S.slots >= 40);
   $('a').textContent = S.a;
   $('b').textContent = S.b;
   if(S.a > 0 && S.b > 0){
@@ -244,6 +275,7 @@ function render(){
   $('missBtn').classList.toggle('on', pending === 'miss');
   grid.querySelectorAll('.num').forEach(btn=>{
     const n = btn.dataset.n, m = S.marks[n];
+    btn.style.display = Number(n) > S.slots ? 'none' : '';
     const old = btn.querySelector('svg'); if(old) old.remove();
     if(m) btn.insertAdjacentHTML('beforeend', m === 'hit' ? SVG_CIRCLE : SVG_CROSS);
     btn.classList.toggle('mk-hit', m === 'hit'); btn.classList.toggle('mk-miss', m === 'miss');
@@ -255,12 +287,33 @@ function render(){
 function fit(el, box, maxPx, ratio){
   let s = maxPx;
   el.style.fontSize = s + 'px';
-  const limit = box.clientWidth * ratio;
-  while(el.offsetWidth > limit && s > 8){ s *= 0.94; el.style.fontSize = s + 'px'; }
+  const limit = box.clientWidth * ratio, hlim = box.clientHeight * 0.9;
+  while((el.offsetWidth > limit || el.offsetHeight > hlim) && s > 8){ s *= 0.94; el.style.fontSize = s + 'px'; }
 }
 const LAND = window.matchMedia('(orientation:landscape)');
 LAND.addEventListener && LAND.addEventListener('change', ()=>scheduleRelayout());
+/* 横向き時：番号ボタンがなるべく正方形に近くなる列数を選ぶ */
+function layoutGrid(){
+  const g = grid, n = S.slots;
+  if(!LAND.matches){ g.style.gridTemplateColumns = ''; g.style.gridTemplateRows = ''; app.style.removeProperty('--nfs'); return; }
+  const cs = getComputedStyle(g), gap = 4;
+  const W = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if(W <= 0 || H <= 0) return;
+  let best = null;
+  for(let c = 4; c <= 10; c++){
+    const r = Math.ceil(n / c), empty = c * r - n;
+    if(empty >= c) continue;
+    const cw = (W - gap*(c-1)) / c, ch = (H - gap*(r-1)) / r;
+    const cost = Math.abs(Math.log(cw / ch)) + empty * 0.08;
+    if(!best || cost < best.cost) best = {c, r, cw, ch, cost};
+  }
+  g.style.gridTemplateColumns = 'repeat(' + best.c + ',1fr)';
+  g.style.gridTemplateRows = 'repeat(' + best.r + ',1fr)';
+  app.style.setProperty('--nfs', Math.min(best.ch * 0.56, best.cw * 0.42) + 'px');
+}
 function fitAll(){
+  layoutGrid();
   const H = app.clientHeight, k = LAND.matches ? 1.9 : 1;
   fit($('counter'), $('r2'), H * 0.10 * k, 0.96);
   fit($('frac'), $('box1'), H * 0.07 * k, 0.86);
@@ -340,7 +393,7 @@ $('setBtn').addEventListener('click', ()=>{
 $('setCancel').addEventListener('click', ()=>$('setModal').classList.remove('show'));
 $('setOk').addEventListener('click', ()=>{
   const A = Number($('inA').value), B = Number($('inB').value);
-  if($('inA').value === '' || !Number.isInteger(A) || A < 0 || (B !== 20 && B !== 30)){
+  if($('inA').value === '' || !Number.isInteger(A) || A < 0 || !SLOTS.includes(B)){
     $('setMsg').textContent = '0以上の整数を入力してください'; return;
   }
   if(A > B){ $('setMsg').textContent = '当たりは口数以下にしてください'; return; }
