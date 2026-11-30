@@ -183,6 +183,14 @@ button:disabled{opacity:.3;cursor:default}
   .app .r3,.app.dense .r3{height:45%;padding:1.6cqh 0}
   /* 横向き：分数とパーセントを上下2段に */
   .app .r3{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  /* 横向き：「当たり」「残口数」を数字の下に置き、数字を大きく */
+  .app .counter{display:inline-grid;grid-template-columns:auto auto auto;column-gap:.08em;row-gap:.6cqh;justify-items:center;align-items:end}
+  .app .counter #a{grid-row:1;grid-column:1}
+  .app .counter .slash{grid-row:1;grid-column:2}
+  .app .counter #b{grid-row:1;grid-column:3}
+  .app .counter .lbl{grid-row:2;font-size:min(4.2cqh,1.9cqw);line-height:1}
+  .app .counter .lbl:first-child{grid-column:1}
+  .app .counter .lbl:last-child{grid-column:3}
   .app .lbl{font-size:4.2cqh}
 }
 </style>
@@ -255,7 +263,7 @@ button:disabled{opacity:.3;cursor:default}
 
 
 <script>
-const APP_VERSION = "1.1.2";
+const APP_VERSION = "1.1.3";
 
 /* ===== 更新チェック（起動時・復帰時に最新版があれば即リロード） ===== */
 async function checkUpdate(){
@@ -358,7 +366,7 @@ function layoutGrid(){
 function fitAll(){
   layoutGrid();
   const H = app.clientHeight, k = LAND.matches ? 1.9 : 1;
-  fit($('counter'), $('r2'), H * (LAND.matches ? 0.26 : 0.10), 0.96);
+  fit($('counter'), $('r2'), H * (LAND.matches ? 0.26 : 0.10), LAND.matches ? 0.86 : 0.96);
   fit($('frac'), $('box1'), H * (LAND.matches ? 0.2 : 0.07), 0.86);
   fit($('pct'),  $('box2'), H * (LAND.matches ? 0.2 : 0.07), 0.86);
   const same = Math.min(parseFloat($('frac').style.fontSize), parseFloat($('pct').style.fontSize)) + 'px';
