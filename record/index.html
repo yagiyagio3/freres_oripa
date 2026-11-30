@@ -109,8 +109,21 @@ button:disabled{opacity:.3;cursor:default}
 /* 縦向き：列ラッパーは無効化 */
 .col{display:contents}
 .r45{display:contents}
-/* 40・50口の縦向き：当たり・ハズレを横並び1段にして番号エリアを広げる */
+.r23{display:contents}
+/* 縦向き：当たり・ハズレを横並び1段にして番号エリアを広げる */
 @media (orientation:portrait){
+  .app .r45{display:flex;gap:8px;height:10%;padding:.6cqh 0}
+  .app .r45 .r4,.app .r45 .r5{flex:1 1 0;height:100%;padding:0}
+  .app .r4 button,.app .r5 button{font-size:5.4cqh;letter-spacing:.04em}
+  .app .r6{height:46%}
+  .app .r7{height:12%}
+  /* 50口：当たり/残口数と確率を横並び1段にまとめ、番号エリアをさらに広げる */
+  .app.s50 .r23{display:flex;gap:6px;height:9%;margin-top:.5cqh}
+  .app.s50 .r23 .r2{flex:1.25 1 0;height:100%;margin:0;padding:0 6px}
+  .app.s50 .r23 .r3{flex:1 1 0;height:100%;padding:0;gap:6px}
+  .app.s50 .lbl{font-size:2.2cqh}
+  .app.dense.s50 .r6{height:66%}
+  .app.dense.s50 .num{font-size:3.6cqh}
   .app.dense .r45{display:flex;gap:8px;height:8.5%;padding:.6cqh 0}
   .app.dense .r45 .r4,.app.dense .r45 .r5{flex:1 1 0;height:100%;padding:0}
   .app.dense .r4 button,.app.dense .r5 button{font-size:4.6cqh;letter-spacing:.04em}
@@ -146,6 +159,25 @@ button:disabled{opacity:.3;cursor:default}
   .r7{height:21%;margin-top:.6cqh}
   .credit{height:8%;font-size:3cqh}
 }
+
+/* 結果選択ポップアップ */
+.pickno{margin:-6px 0 14px;text-align:center;font-size:44px;font-weight:900;line-height:1;-webkit-text-stroke:.03em var(--ink)}
+.pickno small{font-size:20px;margin-left:.15em;-webkit-text-stroke:0}
+.rbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.rbtns button{height:88px;border-radius:14px;font-size:32px;font-weight:900;letter-spacing:.06em}
+.rsmall{display:block;margin:0 auto;width:55%;height:42px;border-radius:10px;font-size:16px;font-weight:800}
+
+/* 当たり・ハズレの段を廃止した分、番号エリアを広げる */
+@media (orientation:portrait){
+  .app .r6{height:57.5%}
+  .app.dense .r6{height:65.5%}
+  .app.dense.s50 .r6{height:73.5%}
+}
+@media (orientation:landscape){
+  .app .r2,.app.dense .r2{height:41%}
+  .app .r3,.app.dense .r3{height:45%;padding:1.6cqh 0}
+  .app .lbl{font-size:4.2cqh}
+}
 </style>
 </head>
 <body>
@@ -157,6 +189,7 @@ button:disabled{opacity:.3;cursor:default}
     <button id="resetBtn">リセット</button>
   </div>
 
+  <div class="r23">
   <div class="r2" id="r2">
     <div class="counter" id="counter">
       <span class="lbl">当たり</span>
@@ -171,11 +204,8 @@ button:disabled{opacity:.3;cursor:default}
     <div class="box" id="box1"><span id="frac">−</span></div>
     <div class="box" id="box2"><span id="pct">0.0%</span></div>
   </div>
-
-  <div class="r45">
-  <div class="r4"><button class="hit" id="hitBtn">当たり</button></div>
-  <div class="r5"><button class="miss" id="missBtn">ハズレ</button></div>
   </div>
+
 
  </div>
  <div class="col colR">
@@ -197,6 +227,16 @@ button:disabled{opacity:.3;cursor:default}
   </div>
 </div>
 
+<!-- 結果選択 -->
+<div class="modal" id="resultModal">
+  <div class="sheet">
+    <h2>結果選択</h2>
+    <p class="pickno"><span id="pickNo">0</span><small>番</small></p>
+    <div class="rbtns"><button class="hit" id="rHit">当たり</button><button class="miss" id="rMiss">ハズレ</button></div>
+    <button class="cancel rsmall" id="rCancel">キャンセル</button>
+  </div>
+</div>
+
 <!-- リセット確認 -->
 <div class="modal" id="resetModal">
   <div class="sheet">
@@ -208,7 +248,7 @@ button:disabled{opacity:.3;cursor:default}
 
 
 <script>
-const APP_VERSION = "1.0.9";
+const APP_VERSION = "1.1.0";
 
 /* ===== 更新チェック（起動時・復帰時に最新版があれば即リロード） ===== */
 async function checkUpdate(){
@@ -268,11 +308,7 @@ function render(){
     $('frac').textContent = '−';
     $('pct').textContent = '0.0%';
   }
-  $('hitBtn').disabled  = !(S.a > 0 && S.b > 0);
-  $('missBtn').disabled = !(S.b - S.a > 0);
   $('undoBtn').disabled = S.hist.length === 0;
-  $('hitBtn').classList.toggle('on', pending === 'hit');
-  $('missBtn').classList.toggle('on', pending === 'miss');
   grid.querySelectorAll('.num').forEach(btn=>{
     const n = btn.dataset.n, m = S.marks[n];
     btn.style.display = Number(n) > S.slots ? 'none' : '';
@@ -315,9 +351,9 @@ function layoutGrid(){
 function fitAll(){
   layoutGrid();
   const H = app.clientHeight, k = LAND.matches ? 1.9 : 1;
-  fit($('counter'), $('r2'), H * 0.10 * k, 0.96);
-  fit($('frac'), $('box1'), H * 0.07 * k, 0.86);
-  fit($('pct'),  $('box2'), H * 0.07 * k, 0.86);
+  fit($('counter'), $('r2'), H * (LAND.matches ? 0.26 : 0.10), 0.96);
+  fit($('frac'), $('box1'), H * (LAND.matches ? 0.2 : 0.07), 0.86);
+  fit($('pct'),  $('box2'), H * (LAND.matches ? 0.2 : 0.07), 0.86);
   const same = Math.min(parseFloat($('frac').style.fontSize), parseFloat($('pct').style.fontSize)) + 'px';
   $('frac').style.fontSize = same; $('pct').style.fontSize = same;
   fit($('clock'), $('r7'), H * 0.09 * k, 0.9);
@@ -338,30 +374,35 @@ window.addEventListener('orientationchange', scheduleRelayout);
 if(window.visualViewport) window.visualViewport.addEventListener('resize', scheduleRelayout);
 
 /* ===== 操作 ===== */
-function nudge(){
-  ['hitBtn','missBtn'].forEach(id=>{
-    const el = $(id); el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge');
-  });
-}
-$('hitBtn').addEventListener('click', ()=>{ pending = (pending === 'hit') ? null : 'hit'; render(); });
-$('missBtn').addEventListener('click', ()=>{ pending = (pending === 'miss') ? null : 'miss'; render(); });
-
+/* 番号を押す → 結果選択ポップアップで当たり／ハズレを選ぶ */
+let pickN = null;
 function pressNumber(n){
-  if(!pending){ nudge(); return; }      // ①が未選択
   if(S.marks[n]) return;                // 記録済みの番号
   if(n > S.slots) return;
-  if(pending === 'hit'){
+  pickN = n;
+  $('pickNo').textContent = n;
+  $('rHit').disabled  = !(S.a > 0 && S.b > 0);
+  $('rMiss').disabled = !(S.b - S.a > 0);
+  $('resultModal').classList.add('show');
+}
+function closeResult(){ pickN = null; $('resultModal').classList.remove('show'); }
+function record(t){
+  const n = pickN;
+  if(n === null || S.marks[n]) return closeResult();
+  if(t === 'hit'){
     if(!(S.a > 0 && S.b > 0)) return;
     S.a--; S.b--;
   }else{
     if(!(S.b - S.a > 0)) return;
     S.b--;
   }
-  S.marks[n] = pending;
-  S.hist.push({t:pending, n:n});
-  pending = null;
-  save(); render();
+  S.marks[n] = t;
+  S.hist.push({t:t, n:n});
+  save(); closeResult(); render();
 }
+$('rHit').addEventListener('click', ()=>record('hit'));
+$('rMiss').addEventListener('click', ()=>record('miss'));
+$('rCancel').addEventListener('click', closeResult);
 
 $('undoBtn').addEventListener('click', ()=>{
   pending = null;
