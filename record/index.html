@@ -174,6 +174,11 @@ button:disabled{opacity:.3;cursor:default}
   .app.dense.s50 .r6{height:73.5%}
 }
 @media (orientation:landscape){
+  /* 左エリアを細くして番号エリアを広げる（20/30口：40%、40/50口：32%） */
+  .app .colL{flex:0 0 40%}
+  .app.dense .colL{flex:0 0 32%}
+  .app.dense .r1 button{font-size:min(3cqh,1.45cqw);white-space:nowrap}
+  .app.dense .lbl{font-size:min(4.2cqh,1.6cqw)}
   .app .r2,.app.dense .r2{height:41%}
   .app .r3,.app.dense .r3{height:45%;padding:1.6cqh 0}
   .app .lbl{font-size:4.2cqh}
@@ -248,7 +253,7 @@ button:disabled{opacity:.3;cursor:default}
 
 
 <script>
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.1.1";
 
 /* ===== 更新チェック（起動時・復帰時に最新版があれば即リロード） ===== */
 async function checkUpdate(){
@@ -337,11 +342,11 @@ function layoutGrid(){
   const H = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   if(W <= 0 || H <= 0) return;
   let best = null;
-  for(let c = 4; c <= 10; c++){
+  const COLS = {20:[4,5], 30:[5,6], 40:[5,7,8,10], 50:[5,7,8,10]}[n] || [5];
+  for(const c of COLS){
     const r = Math.ceil(n / c), empty = c * r - n;
-    if(empty >= c) continue;
     const cw = (W - gap*(c-1)) / c, ch = (H - gap*(r-1)) / r;
-    const cost = Math.abs(Math.log(cw / ch)) + empty * 0.08;
+    const cost = Math.abs(Math.log(cw / ch)) + empty * 0.03;
     if(!best || cost < best.cost) best = {c, r, cw, ch, cost};
   }
   g.style.gridTemplateColumns = 'repeat(' + best.c + ',1fr)';
