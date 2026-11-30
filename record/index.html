@@ -181,6 +181,8 @@ button:disabled{opacity:.3;cursor:default}
   .app.dense .lbl{font-size:min(4.2cqh,1.6cqw)}
   .app .r2,.app.dense .r2{height:41%}
   .app .r3,.app.dense .r3{height:45%;padding:1.6cqh 0}
+  /* 横向き：分数とパーセントを上下2段に */
+  .app .r3{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
   .app .lbl{font-size:4.2cqh}
 }
 </style>
@@ -253,7 +255,7 @@ button:disabled{opacity:.3;cursor:default}
 
 
 <script>
-const APP_VERSION = "1.1.1";
+const APP_VERSION = "1.1.2";
 
 /* ===== 更新チェック（起動時・復帰時に最新版があれば即リロード） ===== */
 async function checkUpdate(){
