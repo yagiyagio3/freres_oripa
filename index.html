@@ -464,7 +464,7 @@ body {
 .logo { will-change: transform; }
 
 /* 軽量化（2）：時計・日付は自分の層で更新し、ロゴの円は軽い方法で切り抜く */
-.clock, .date { will-change: transform; contain: paint; }
+.clock, .date { will-change: transform; }
 .ls-clip { clip-path: none !important; -webkit-clip-path: none !important; border-radius: 50%; overflow: hidden; transform: translateZ(0); }
 /* Android端末では、目立たない飾り（光の筋・星のまたたき）を省いて動きを優先する */
 .lite .ls-shine, .lite .ls-star { display: none !important; }
@@ -509,6 +509,12 @@ body {
 .logo-c .ls-hand { transform-origin: 26.25% 65%; }
 .logo-c .ls-clip > .ls-bg { max-width: none; max-height: none; }
 .radios { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+
+/* iPhone 8 など古いiOSで、左側の上下の動きにつられて画面全体（背景）がずれるのを防ぐ：
+   ページ自体はスクロールさせず、動く部分はアプリの枠の中で切り抜く */
+html { overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; }
+.app { overflow: hidden; contain: paint; }
 </style>
 </head>
 <body>
@@ -1023,7 +1029,7 @@ body {
 </script>
 <script>
 (function () {
-  var VER = '2026-11-11d';
+  var VER = '2026-12-01a';
   var v = document.getElementById('verInfo');
   function upd() {
     if (!v) return;
